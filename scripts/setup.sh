@@ -25,7 +25,6 @@ if ! docker ps &>/dev/null; then
 	exit 1
 fi
 
-printf $success "\nTAK server setup script sponsored by CloudRF.com - \"The API for RF\"\n"
 printf $info "\nStep 1. Download the official docker image as a zip file from https://tak.gov/products/tak-server \nStep 2. Place the zip file in this tak-server folder.\n"
 printf $warning "\nYou should install this as a user. Elevated privileges (sudo) are only required to clean up a previous install eg. sudo ./scripts/cleanup.sh\n"
 
@@ -193,7 +192,6 @@ fi
 if [ ! -d "/tmp/takserver/$release/tak" ] 
 then
 	printf $danger "A decompressed folder was NOT found at /tmp/takserver/$release\n"
-	printf $danger "https://github.com/Cloud-RF/tak-server/blob/main/README.md\n"
 	exit 1
 fi
 

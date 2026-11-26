@@ -34,7 +34,7 @@ Ensure you have created EUD certificates and have configured the following prope
 - Protocol: SSL
 - Server Port: 8089
 - Uncheck "Use default SSL/TLS Certificates"
-- Import truststore-root.p12 to "Import Trust Store" with password atakatak
+- Import truststore-root.p12 to "Import Trust Store" with password [[password]]
 - Import {user}.p12 to "Import Client Certificate" with the name you chose during setup and the same password
 
 On the server check:
@@ -48,7 +48,7 @@ Visit https://localhost:8443/Marti/security/index.html#!/modifySecConfig and cli
 Enable "Enable Certificate Enrollment" and then Submit.
 
 ## I can't import the certificate to my browser?
-Ensure the admin.p12 file is owned by you. Use the atakatak password when prompted and ensure you enable the TAK authority to "authenticate websites" in Firefox.
+Ensure the admin.p12 file is owned by you. Use the [[password]] password when prompted and ensure you enable the TAK authority to "authenticate websites" in Firefox.
 
 ## Edit the HTML
 WARNING: You may break your server. Use at your own risk:
@@ -76,7 +76,7 @@ We replaced the complex GPL3.0 license with a simple one which doesn't obligate 
 ### Upload
 
     curl 'https://127.0.0.1:8443/Marti/sync/upload' \
-    --cert ssl/user.pem:atakatak \
+    --cert ssl/user.pem:[[password]] \
     --key ssl/user.key \
     --cacert ssl/ca.pem \
     -F assetfile=@BIGPLAN.MK2.zip \

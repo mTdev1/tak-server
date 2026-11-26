@@ -147,8 +147,6 @@ Import the admin.p12 certificate from this folder to your browser as per the REA
 Login at https://10.0.0.6:8443 with your admin account. No need to run the /setup step as this has been done.
 Certificates and *CERT DATA PACKAGES* are in tak/certs/files 
 
-Setup script sponsored by CloudRF.com - "The API for RF"
-
 ---------PASSWORDS----------------
 
 Admin user name: admin
