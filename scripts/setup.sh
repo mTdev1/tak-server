@@ -203,11 +203,11 @@ cp ./CoreConfig.xml ./tak/CoreConfig.xml
 
 ## Set admin username and password and ensure it meets validation criteria
 user="admin"
-pwd="$(LC_ALL=C tr -dc '[:alpha:][:digit:]' </dev/urandom | head -c 125)"
+pwd="$(LC_ALL=C tr -dc 'A-Za-z0-9!@%^+=:,.' </dev/urandom | head -c 125)"
 password=$pwd
 
 ## Set postgres password and ensure it meets validation criteria
-pgpwd="$(LC_ALL=C tr -dc '[:alpha:][:digit:]' </dev/urandom | head -c 125)"
+pgpwd="$(LC_ALL=C tr -dc 'A-Za-z0-9!@%^+=:,.' </dev/urandom | head -c 125)"
 pgpassword=$pgpwd
 
 # Interactive NIC selection by C-onethirtyseven
@@ -276,8 +276,8 @@ $DOCKER_COMPOSE --file $DOCKERFILE up  --force-recreate -d
 
 ### Checking if the container is set up and ready to set the certificates
 
-ROOTCAPASS=$(openssl rand -hex 16)"#pO9"
-SERVERPASS=$(openssl rand -hex 16)"#Ew1"
+ROOTCAPASS=$(openssl rand -hex 16)
+SERVERPASS=$(openssl rand -hex 16)
 USERPASS=Kovas!128
 
 while :
@@ -326,7 +326,7 @@ sleep 5
 while :
 do
 	sleep 5
-	$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar /opt/tak/utils/UserManager.jar usermod -A -p $password $user"
+	$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar /opt/tak/utils/UserManager.jar usermod -A -p '$password' $user"
 	if [ $? -eq 0 ];
 	then
 		$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar utils/UserManager.jar certmod -A certs/files/$user.pem"
