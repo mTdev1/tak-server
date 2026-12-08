@@ -6,4 +6,5 @@ investigation/
 originalWAR/
 chatbot/
 server.pref
-manifest.xml
+manifest.xmlshare/*
+!share/.gitkeep

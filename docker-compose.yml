@@ -33,6 +33,20 @@ services:
     depends_on:
       - db
     restart: unless-stopped
+  # Read-only file share for certificates. Not started by setup.sh.
+  # Start: docker compose up -d share   Stop: docker compose rm -sf share
+  share:
+    build:
+      context: ./docker/http-test
+    profiles: ["share"]
+    environment:
+      PORTS: "9100"
+      SHARE_PORTS: "9100"
+      SHARE_DIR: /share
+    volumes:
+      - "./share:/share:ro"
+    ports:
+      - "9100:9100"
 volumes:
   db_data:
 networks:

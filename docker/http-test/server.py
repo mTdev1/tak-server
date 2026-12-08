@@ -1,8 +1,9 @@
+import io
 import json
 import os
 import ssl
 import threading
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler, SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 DEFAULT_PORTS = "80,8080,8089,8443,8444,8446,9000,9001,9100,9102"
 PORTS = [int(p) for p in os.environ.get("PORTS", DEFAULT_PORTS).replace(";", ",").split(",") if p.strip()]
@@ -11,6 +12,10 @@ PORTS = [int(p) for p in os.environ.get("PORTS", DEFAULT_PORTS).replace(";", ","
 TLS_PORTS = {int(p) for p in os.environ.get("TLS_PORTS", "8443,8444,8446").replace(";", ",").split(",") if p.strip()}
 CERT_FILE = os.environ.get("CERT_FILE", "/app/cert.pem")
 KEY_FILE = os.environ.get("KEY_FILE", "/app/key.pem")
+
+# Ports that serve files from SHARE_DIR read-only (e.g. certificates), fetchable with curl.
+SHARE_PORTS = {int(p) for p in os.environ.get("SHARE_PORTS", "").replace(";", ",").split(",") if p.strip()}
+SHARE_DIR = os.environ.get("SHARE_DIR", "/share")
 
 # Ports that serve the HTML hello page on GET/HEAD; all others always return JSON.
 HTML_PORTS = {80}
@@ -59,8 +64,29 @@ class EchoHandler(BaseHTTPRequestHandler):
     do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = do_HEAD = do_OPTIONS = _handle
 
 
+class ShareHandler(SimpleHTTPRequestHandler):
+    """Serves SHARE_DIR. GET / returns a plain-text file list, one name per line."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, directory=SHARE_DIR, **kwargs)
+
+    def list_directory(self, path):
+        try:
+            names = sorted(n for n in os.listdir(path) if not n.startswith("."))
+        except OSError:
+            self.send_error(404, "No permission to list directory")
+            return None
+        body = "".join(n + ("/" if os.path.isdir(os.path.join(path, n)) else "") + "\n" for n in names).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/plain; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        return io.BytesIO(body)
+
+
 def make_server(port, tls_context):
-    server = ThreadingHTTPServer(("0.0.0.0", port), EchoHandler)
+    handler = ShareHandler if port in SHARE_PORTS else EchoHandler
+    server = ThreadingHTTPServer(("0.0.0.0", port), handler)
     if port in TLS_PORTS:
         server.socket = tls_context.wrap_socket(server.socket, server_side=True, do_handshake_on_connect=False)
     return server
@@ -74,6 +100,9 @@ if __name__ == "__main__":
     servers = [make_server(port, tls_context) for port in PORTS]
     for server in servers[1:]:
         threading.Thread(target=server.serve_forever, daemon=True).start()
-    listening = ", ".join(f"{'https' if p in TLS_PORTS else 'http'}:{p}" for p in PORTS)
+    listening = ", ".join(
+        f"{'https' if p in TLS_PORTS else 'http'}:{p}" + (f" (sharing {SHARE_DIR})" if p in SHARE_PORTS else "")
+        for p in PORTS
+    )
     print(f"Echo server listening on: {listening}", flush=True)
     servers[0].serve_forever()
