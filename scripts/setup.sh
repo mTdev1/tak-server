@@ -276,8 +276,8 @@ $DOCKER_COMPOSE --file $DOCKERFILE up  --force-recreate -d
 
 ### Checking if the container is set up and ready to set the certificates
 
-ROOTCAPASS=$(openssl rand -hex 16)
-SERVERPASS=$(openssl rand -hex 16)
+ROOTCAPASS=$(openssl rand -hex 16)"#pO9"
+SERVERPASS=$(openssl rand -hex 16)"#Ew1"
 USERPASS=Kovas!128
 
 while :
