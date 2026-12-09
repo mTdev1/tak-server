@@ -327,7 +327,7 @@ while :
 do
 	sleep 5
 	printf $info "Setting up user ($user) with password "
-	$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar /opt/tak/utils/UserManager.jar usermod -A -p '$password' $user"
+	$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar /opt/tak/utils/UserManager.jar usermod -A -p $password $user"
 	if [ $? -eq 0 ];
 	then
 		printf $success "success\n"
