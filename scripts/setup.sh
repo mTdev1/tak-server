@@ -326,16 +326,22 @@ sleep 5
 while :
 do
 	sleep 5
+	printf $info "Setting up user ($user) with password "
 	$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar /opt/tak/utils/UserManager.jar usermod -A -p '$password' $user"
 	if [ $? -eq 0 ];
 	then
+		printf $success "success\n"
+		printf $info "Attaching certificate to user ($user)"
 		$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/ && java -jar utils/UserManager.jar certmod -A certs/files/$user.pem"
 		if [ $? -eq 0 ]; 
 		then
+			printf $success "success\n"
+			printf $info "Upgrading database schema"
 			$DOCKER_COMPOSE exec tak bash -c "java -jar /opt/tak/db-utils/SchemaManager.jar upgrade"
 			if [ $? -eq 0 ];
 			then
-
+				printf $success "success\n"
+				printf $info "Database schema upgraded successfully\n"
 				break
 			else
 				sleep 5
