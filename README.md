@@ -263,7 +263,7 @@ Federation connects this server to other TAK servers so selected groups of users
    ```
 4. **Upload the partner's CA.** *Manage Federates → Manage Federate Certificate Authorities → upload*. It takes effect immediately, with no restart.
 5. **Connect (one side only).** *Manage Federates → Outgoing Connection Configuration*: enter the partner's address, port `9001`, protocol version 2.
-6. **Choose what to share.** On **both** servers, under *Federate Configuration → Manage Groups*, set the inbound and outbound groups (for example `__ANON__`). Nothing flows until both sides do this; no restart needed.
+6. **Choose what to share.** On **both** servers, under *Federate Configuration → Manage Groups*, set the inbound and outbound groups. Pick the group(s) your users are assigned to in user management. Don't use `__ANON__`: this server doesn't put certificate users in it (`x509addAnonymous="false"`), so sharing it would send nothing. Nothing flows until both sides do this; no restart needed.
 
 Notes:
 - If partners reach this server through a public IP or DNS name, set `webBaseUrl` in `tak/CoreConfig.xml` to that address (setup fills in the local IP).
