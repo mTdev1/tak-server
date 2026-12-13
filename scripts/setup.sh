@@ -46,7 +46,7 @@ fi
 ### Check if required ports are in use by anything other than docker
 netstat_check () {
 	
-	ports=(5432 8089 8443 8444 8446 9000 9001)
+	ports=(5432 8089 8443 8444 8446 9001)
 	
 	for i in ${ports[@]};
 	do

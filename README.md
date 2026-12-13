@@ -133,8 +133,7 @@ TAK server needs the following port numbers to operate. Services already using t
 - `8443`
 - `8444`
 - `8446`
-- `9000`
-- `9001`
+- `9001` (federation v2)
 
 If you are going to expose these ports be careful. Not all of them run secure protocols. For peace of mind, and for working through firewalls and NAT routers run this on a VPN like OpenVPN or NordVPN.
 
@@ -254,11 +253,22 @@ This will add a server, certificates and a user account. You will still need to 
 
 ## Federated TAK server
 
-If you would like to federate TAK servers you will need to exchange ca.pem files between servers to the fed-truststore.jks file located within tak/certs/files
+Federation connects this server to other TAK servers so selected groups of users can see each other. Each server keeps its own users and certificates; servers only trust each other's CA on the federation ports. This server uses federation protocol **v2 on port `9001`** only, and federation is **off** until you enable it.
 
-```bash
-keytool -importcert -file ca.pem -keystore tak-server/tak/certs/files/fed-truststore.jks -alias "tak"
-```
+1. **Network.** Only the server that *receives* the connection needs inbound `9001/tcp` and `8444/tcp` reachable (the partner fetches shared files over `8444`). A server behind NAT can still federate by making the outgoing connection itself (step 5).
+2. **Enable federation.** In the web UI go to *Configuration → Manage Federates → Edit Configuration*, enable federation and save. Then restart: `docker compose restart tak`.
+3. **Exchange CAs.** Send your partner `tak/certs/files/root-ca.pem` and get theirs. Do **not** send `ca.pem`: after setup it is the intermediate CA, which did not sign this server's certificate. Read the fingerprints to each other over a second channel (phone or chat) to confirm the files weren't swapped:
+   ```bash
+   openssl x509 -in root-ca.pem -noout -fingerprint -sha256
+   ```
+4. **Upload the partner's CA.** *Manage Federates → Manage Federate Certificate Authorities → upload*. It takes effect immediately, with no restart.
+5. **Connect (one side only).** *Manage Federates → Outgoing Connection Configuration*: enter the partner's address, port `9001`, protocol version 2.
+6. **Choose what to share.** On **both** servers, under *Federate Configuration → Manage Groups*, set the inbound and outbound groups (for example `__ANON__`). Nothing flows until both sides do this; no restart needed.
+
+Notes:
+- If partners reach this server through a public IP or DNS name, set `webBaseUrl` in `tak/CoreConfig.xml` to that address (setup fills in the local IP).
+- `.pref` files in federated data packages and missions are blocked, so a partner can't push settings to your devices.
+- Troubleshooting: `docker compose logs tak | grep -i feder`.
 
 ### Transferring user certificates via HTTP
 

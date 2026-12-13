@@ -70,11 +70,9 @@
     <security>
         <tls keystore="JKS" keystoreFile="/opt/tak/certs/files/takserver.jks" keystorePass="[SERVERPASS]" truststore="JKS" truststoreFile="/opt/tak/certs/files/truststore-root.jks" truststorePass="[ROOTCAPASS]" context="TLSv1.2" keymanager="SunX509"/>
     </security>
-    <federation missionFederationDisruptionToleranceRecencySeconds="43200">
-        <federation-server webBaseUrl="https://HOSTIP:8443/Marti">
-            <tls keystore="JKS" keystoreFile="/opt/tak/certs/files/takserver.jks" keystorePass="[SERVERPASS]" truststore="JKS" truststoreFile="certs/files/truststore-SPVintermediate.jks" truststorePass="[ROOTCAPASS]" keymanager="SunX509"/>
-            <v1Tls tlsVersion="TLSv1.2"/>
-            <v1Tls tlsVersion="TLSv1.3"/>
+    <federation enableDataPackageAndMissionFileFilter="true" missionFederationDisruptionToleranceRecencySeconds="43200">
+        <federation-server v1enabled="false" v2port="9001" v2enabled="true" webBaseUrl="https://HOSTIP:8443/Marti">
+            <tls keystore="JKS" keystoreFile="/opt/tak/certs/files/takserver.jks" keystorePass="[SERVERPASS]" truststore="JKS" truststoreFile="/opt/tak/certs/files/fed-truststore.jks" truststorePass="[ROOTCAPASS]" keymanager="SunX509"/>
         </federation-server>
         <fileFilter>
             <fileExtension>pref</fileExtension>
