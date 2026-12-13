@@ -9,8 +9,23 @@ fi
 IP=$1
 USER=$2
 UUID=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)
-: "${ROOTCAPASS:?ROOTCAPASS must be set (truststore-root.p12 password)}"
 : "${USERPASS:?USERPASS must be set (client .p12 password)}"
+
+# Build a public-only truststore for the EUD with its own throwaway password.
+# Never ship the server's truststore-root.p12: its password (ROOTCAPASS) also
+# protects the root CA key and the signing keystore.
+ROOT_CA=tak/certs/files/root-ca.pem
+if [ ! -r "$ROOT_CA" ]; then
+  echo "$ROOT_CA not found. Run setup first."
+  exit 1
+fi
+TRUSTPASS=$(openssl rand -hex 16)
+STAGE=$(mktemp -d)
+trap 'rm -rf "$STAGE"' EXIT
+# -legacy keeps older Android devices happy (as makeRootCa.sh does); OpenSSL 1.x has no -legacy flag
+openssl pkcs12 -legacy -export -nokeys -in "$ROOT_CA" -out "$STAGE/truststore-root.p12" -passout pass:$TRUSTPASS 2>/dev/null \
+  || openssl pkcs12 -export -nokeys -in "$ROOT_CA" -out "$STAGE/truststore-root.p12" -passout pass:$TRUSTPASS \
+  || { echo "Failed to build EUD truststore"; exit 1; }
 
 # server.pref
 
@@ -25,7 +40,7 @@ echo "  </preference>" >> server.pref
 echo "  <preference version=\"1\" name=\"com.atakmap.app_preferences\">" >> server.pref
 echo "    <entry key=\"displayServerConnectionWidget\" class=\"class java.lang.Boolean\">true</entry>" >> server.pref
 echo "    <entry key=\"caLocation\" class=\"class java.lang.String\">cert/truststore-root.p12</entry>" >> server.pref
-echo "    <entry key=\"caPassword\" class=\"class java.lang.String\">$ROOTCAPASS</entry>" >> server.pref
+echo "    <entry key=\"caPassword\" class=\"class java.lang.String\">$TRUSTPASS</entry>" >> server.pref
 echo "    <entry key=\"clientPassword\" class=\"class java.lang.String\">$USERPASS</entry>" >> server.pref
 echo "    <entry key=\"certificateLocation\" class=\"class java.lang.String\">cert/$USER.p12</entry>" >> server.pref
 echo "  </preference>" >> server.pref
@@ -47,6 +62,6 @@ echo "    <Content ignore=\"false\" zipEntry=\"certs\\$USER.p12\"/>" >> manifest
 echo "  </Contents>" >> manifest.xml
 echo "</MissionPackageManifest>" >> manifest.xml
 
-zip -j tak/certs/files/$USER-$IP.dp.zip manifest.xml server.pref tak/certs/files/truststore-root.p12 tak/certs/files/$USER.p12
+zip -j tak/certs/files/$USER-$IP.dp.zip manifest.xml server.pref "$STAGE/truststore-root.p12" tak/certs/files/$USER.p12
 echo "-------------------------------------------------------------"
 echo "Created certificate data package for $USER @ $IP as tak/certs/files/$USER-$IP.dp.zip"

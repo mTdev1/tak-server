@@ -34,7 +34,7 @@ Ensure you have created EUD certificates and have configured the following prope
 - Protocol: SSL
 - Server Port: 8089
 - Uncheck "Use default SSL/TLS Certificates"
-- Import truststore-root.p12 to "Import Trust Store" with password [[password]]
+- Import truststore-root.p12 from your data package (`./scripts/certDP.sh`) to "Import Trust Store" with the `caPassword` from its `server.pref`. Do not use the server's own `tak/certs/files/truststore-root.p12`: its password also protects the CA keys
 - Import {user}.p12 to "Import Client Certificate" with the name you chose during setup and the same password
 
 On the server check:
