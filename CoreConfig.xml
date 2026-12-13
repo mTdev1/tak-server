@@ -58,21 +58,21 @@
         </queue>
     </buffer>
     <dissemination smartRetry="false"/>
-    <certificateSigning CA="SPVTAKServer">
+    <certificateSigning CA="TAKServer">
         <certificateConfig>
             <nameEntries>
                 <nameEntry name="O" value="TAK"/>
                 <nameEntry name="OU" value="TAK"/>
             </nameEntries>
         </certificateConfig>
-        <TAKServerCAConfig keystore="JKS" keystoreFile="/opt/tak/certs/files/SPVintermediate.jks" keystorePass="[CAPASS]" validityDays="30" signatureAlg="SHA256WithRSA"/>
+        <TAKServerCAConfig keystore="JKS" keystoreFile="/opt/tak/certs/files/SPVintermediate-signing.jks" keystorePass="[ROOTCAPASS]" validityDays="30" signatureAlg="SHA256WithRSA"/>
     </certificateSigning>
     <security>
         <tls keystore="JKS" keystoreFile="/opt/tak/certs/files/takserver.jks" keystorePass="[SERVERPASS]" truststore="JKS" truststoreFile="/opt/tak/certs/files/truststore-root.jks" truststorePass="[ROOTCAPASS]" context="TLSv1.2" keymanager="SunX509"/>
     </security>
     <federation missionFederationDisruptionToleranceRecencySeconds="43200">
         <federation-server webBaseUrl="https://HOSTIP:8443/Marti">
-            <tls keystore="JKS" keystoreFile="/opt/tak/certs/files/takserver.jks" keystorePass="[SERVERPASS]" truststore="JKS" truststoreFile="certs/files/truststore-SPVintermediate.jks" truststorePass="[CAPASS]" keymanager="SunX509"/>
+            <tls keystore="JKS" keystoreFile="/opt/tak/certs/files/takserver.jks" keystorePass="[SERVERPASS]" truststore="JKS" truststoreFile="certs/files/truststore-SPVintermediate.jks" truststorePass="[ROOTCAPASS]" keymanager="SunX509"/>
             <v1Tls tlsVersion="TLSv1.2"/>
             <v1Tls tlsVersion="TLSv1.3"/>
         </federation-server>
