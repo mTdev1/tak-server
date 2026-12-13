@@ -42,6 +42,34 @@ On the server check:
 - You have added a user eg. EUD1 https://takserver:8443/user-management/index.html#!/
 - You have created a certificate for this user with the same name/callsign so EUD1 needs a matching file within ./tak/certs/files called EUD1.p12
 
+## My script or tool fails with `alert 80 internal_error`?
+
+Setup creates the certificates in this order, so they are not all signed by the same CA:
+
+```
+SPVTAKServer (root)
+├── <server IP>, admin       signed before the intermediate exists
+└── SPVintermediate
+    └── EUD1, later ./makeCert.sh client certs, enrolled certs
+```
+
+The server trusts only the root (`truststore-root.jks`). A client signed by `SPVintermediate` must therefore send its full chain (its own cert **plus** `SPVintermediate`). ATAK, iTAK and WinTAK do this automatically from the `.p12`. Scripts and tools that send only their own cert (`curl --cert`, Python `ssl`, Node-RED, hardware gateways) are rejected with `alert 80 internal_error`.
+
+Fix it on the client side: use the `.p12` directly, or build a full-chain PEM:
+
+```bash
+cat EUD1.pem SPVintermediate.pem > EUD1-chain.pem
+```
+
+To check a connection by hand:
+
+```bash
+openssl s_client -connect <server-ip>:8089 -cert client.pem -key client.key \
+  -cert_chain SPVintermediate.pem -CAfile root-ca.pem
+```
+
+Possible future cleanups (not done): create the intermediate right after the root in `scripts/setup.sh` so every cert is signed by it (needs a fresh setup and new certs on every device), or import `SPVintermediate` into `truststore-root.jks` so the server also accepts clients that send only their own cert.
+
 ## How do I enable Certificate Enrollment?
 
 Visit https://localhost:8443/Marti/security/index.html#!/modifySecConfig and click Edit.
