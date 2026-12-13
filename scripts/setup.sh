@@ -210,6 +210,11 @@ password=$pwd
 pgpwd="$(LC_ALL=C tr -dc 'A-Za-z0-9!@%^+=:,.' </dev/urandom | head -c 125)"
 pgpassword=$pgpwd
 
+## Certificate store passwords (hex only, safe for sed/XML/shell)
+ROOTCAPASS=$(openssl rand -hex 16)
+SERVERPASS=$(openssl rand -hex 16)
+USERPASS=Kovas!128
+
 # Interactive NIC selection by C-onethirtyseven
 interfaces=$(ip link show | awk -F': ' '{print $2}' | grep -v '^lo')
 printf $danger "Choose your TAK SERVER network interface wisely...\n"
@@ -229,6 +234,9 @@ printf $info "\nProceeding with IP address: $IP\n"
 sed -i "s/password=\".*\"/password=\"${pgpassword}\"/" tak/CoreConfig.xml
 # Replaces HOSTIP for rate limiter and Fed server. Database URL is a docker alias of tak-database
 sed -i "s/HOSTIP/$IP/g" tak/CoreConfig.xml
+
+# Cert store passwords generated above; must match what makeRootCa.sh / makeCert.sh use
+sed -i -e "s/\[SERVERPASS\]/${SERVERPASS}/g" -e "s/\[ROOTCAPASS\]/${ROOTCAPASS}/g" tak/CoreConfig.xml
 
 # Replaces takserver.jks with $IP.jks
 sed -i "s/takserver.jks/$IP.jks/g" tak/CoreConfig.xml
@@ -275,10 +283,6 @@ sed -i \
 $DOCKER_COMPOSE --file $DOCKERFILE up  --force-recreate -d
 
 ### Checking if the container is set up and ready to set the certificates
-
-ROOTCAPASS=$(openssl rand -hex 16)
-SERVERPASS=$(openssl rand -hex 16)
-USERPASS=Kovas!128
 
 while :
 do
