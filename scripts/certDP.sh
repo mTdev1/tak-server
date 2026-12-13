@@ -8,9 +8,9 @@ fi
 
 IP=$1
 USER=$2
-UUID=$(uuidgen)
-ROOTCAPASS=$ROOTCAPASS
-USERPASS=$USERPASS
+UUID=$(uuidgen 2>/dev/null || cat /proc/sys/kernel/random/uuid)
+: "${ROOTCAPASS:?ROOTCAPASS must be set (truststore-root.p12 password)}"
+: "${USERPASS:?USERPASS must be set (client .p12 password)}"
 
 # server.pref
 
@@ -24,7 +24,7 @@ echo "    <entry key=\"connectString0\" class=\"class java.lang.String\">$IP:808
 echo "  </preference>" >> server.pref
 echo "  <preference version=\"1\" name=\"com.atakmap.app_preferences\">" >> server.pref
 echo "    <entry key=\"displayServerConnectionWidget\" class=\"class java.lang.Boolean\">true</entry>" >> server.pref
-echo "    <entry key=\"caLocation\" class=\"class java.lang.String\">cert/$IP.p12</entry>" >> server.pref
+echo "    <entry key=\"caLocation\" class=\"class java.lang.String\">cert/truststore-root.p12</entry>" >> server.pref
 echo "    <entry key=\"caPassword\" class=\"class java.lang.String\">$ROOTCAPASS</entry>" >> server.pref
 echo "    <entry key=\"clientPassword\" class=\"class java.lang.String\">$USERPASS</entry>" >> server.pref
 echo "    <entry key=\"certificateLocation\" class=\"class java.lang.String\">cert/$USER.p12</entry>" >> server.pref
@@ -42,11 +42,11 @@ echo "    <Parameter name=\"onReceiveDelete\" value=\"true\"/>" >> manifest.xml
 echo "  </Configuration>" >> manifest.xml
 echo "  <Contents>" >> manifest.xml
 echo "    <Content ignore=\"false\" zipEntry=\"certs\\server.pref\"/>" >> manifest.xml
-echo "    <Content ignore=\"false\" zipEntry=\"certs\\$IP.p12\"/>" >> manifest.xml
+echo "    <Content ignore=\"false\" zipEntry=\"certs\\truststore-root.p12\"/>" >> manifest.xml
 echo "    <Content ignore=\"false\" zipEntry=\"certs\\$USER.p12\"/>" >> manifest.xml
 echo "  </Contents>" >> manifest.xml
 echo "</MissionPackageManifest>" >> manifest.xml
 
-zip -j tak/certs/files/$USER-$IP.dp.zip manifest.xml server.pref tak/certs/files/$IP.p12 tak/certs/files/$USER.p12
+zip -j tak/certs/files/$USER-$IP.dp.zip manifest.xml server.pref tak/certs/files/truststore-root.p12 tak/certs/files/$USER.p12
 echo "-------------------------------------------------------------"
 echo "Created certificate data package for $USER @ $IP as tak/certs/files/$USER-$IP.dp.zip"

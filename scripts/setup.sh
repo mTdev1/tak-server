@@ -320,7 +320,7 @@ printf $info "Creating certificates for EUD in tak/certs/files for a quick setup
 $DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/certs && CAPASS='$ROOTCAPASS' PASS='$USERPASS' ./makeCert.sh client EUD1"
 $DOCKER_COMPOSE exec tak bash -c "chown -R $UID:$GID /opt/tak/certs/"
 
-./scripts/certDP.sh $IP EUD1
+ROOTCAPASS="$ROOTCAPASS" USERPASS="$USERPASS" ./scripts/certDP.sh $IP EUD1
 
 printf $info "Waiting for TAK server to connect to DB. This should loop several times only...\n"
 #$DOCKER_COMPOSE start tak
