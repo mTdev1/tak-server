@@ -434,13 +434,23 @@ def analyse(probe, ports, sweep_rows, mtu, control):
         return f
 
     for p in open_ports:
+        plain_tested = st(p, "http") not in ("skip", None) or st(p, "raw") not in ("skip", None)
         plain_ok = st(p, "http") == "ok" or st(p, "raw") == "ok"
         tls_steps = [s for s in ("self13", "self12", "tak", "verify", "mtls") if st(p, s) not in ("skip", None)]
+        # The tak and verify steps never send a client cert, so a server that insists on one (as TAK
+        # does) answers certificate_required. That is expected, not a failure.
+        expected = [s for s in ("tak", "verify") if "certificate_required" in R.get((p, s), {}).get("detail", "")]
+        if expected:
+            f.append(("info", f"Port {p}: the server requires a client certificate (certificate_required), as TAK "
+                      "does; the steps without one are refused after a successful handshake."
+                      + ("" if probe.client_files else " Pass --p12 to test the client cert.")))
+        tls_steps = [s for s in tls_steps if s not in expected]
         bad = [s for s in tls_steps if st(p, s) != "ok"]
         if not bad:
             continue
         desc = ", ".join(f"{s}={CODES[st(p, s)]}" + (f" ({R[(p, s)].get('phase')})" if R[(p, s)].get("phase") else "") for s in bad)
-        f.append(("bad", f"Port {p}: plain {'works' if plain_ok else 'also fails'}; TLS failures: {desc}."))
+        plain = ("plain works" if plain_ok else "plain also fails") if plain_tested else "plain not tested"
+        f.append(("bad", f"Port {p}: {plain}; TLS failures: {desc}."))
         timeouts = [s for s in bad if st(p, s) == "timeout"]
         resets = [s for s in bad if st(p, s) in ("reset", "eof")]
         if timeouts:
