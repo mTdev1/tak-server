@@ -19,6 +19,19 @@ if [ ! -r "$ROOT_CA" ]; then
   echo "$ROOT_CA not found. Run setup first."
   exit 1
 fi
+
+# The package must carry the client cert, and USERPASS must open it. Otherwise the EUD
+# connects without a client cert and TAK rejects it with "peer not verified".
+CLIENT_P12=tak/certs/files/$USER.p12
+if [ ! -r "$CLIENT_P12" ]; then
+  echo "$CLIENT_P12 not found. Create the client cert first (see FAQ 'How do I make a new certificate for my EUDs?')."
+  exit 1
+fi
+if ! openssl pkcs12 -in "$CLIENT_P12" -noout -passin pass:"$USERPASS" 2>/dev/null \
+  && ! openssl pkcs12 -legacy -in "$CLIENT_P12" -noout -passin pass:"$USERPASS" 2>/dev/null; then
+  echo "USERPASS does not open $CLIENT_P12. Use the password the cert was created with."
+  exit 1
+fi
 TRUSTPASS=$(openssl rand -hex 16)
 STAGE=$(mktemp -d)
 trap 'rm -rf "$STAGE"' EXIT

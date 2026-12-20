@@ -19,13 +19,15 @@ WARNING: If you have data in an existing TAK database container it will be lost.
 
 ## How do I make a new certificate for my EUDs?
 
-You can generate certificates making use of the command below which runs the `makeCert.sh` script:
+Create the client cert, then package it. `CAPASS` is the CA password (`truststorePass` in `tak/CoreConfig.xml`); `PASS` becomes the `.p12` password the EUD needs:
 
 ```bash
-docker exec -it -w /opt/tak/certs tak-server-tak-1 ./makeCert.sh client EUD1
+docker compose exec tak bash -c "cd /opt/tak/certs && CAPASS='<ROOTCAPASS>' PASS='<USERPASS>' ./makeCert.sh client EUD2"
+docker compose exec tak bash -c "chown -R $(id -u):$(id -g) /opt/tak/certs/"
+USERPASS='<USERPASS>' ./scripts/certDP.sh <server IP> EUD2
 ```
 
-You can collect your `EUD1.p12` file from `./tak/certs/files/`.
+This writes `EUD2.p12` and the data package `EUD2-<server IP>.dp.zip` to `./tak/certs/files/`. Import the `.dp.zip` on the device. `certDP.sh` refuses to build a package if the `.p12` is missing or `USERPASS` doesn't open it, because such a package makes the EUD connect without a client cert, which TAK rejects with "peer not verified".
 
 ## Why does my EUD not connect?
 Ensure you have created EUD certificates and have configured the following properly on your ATAK server settings:
