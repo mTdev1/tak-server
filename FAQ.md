@@ -44,7 +44,7 @@ On the server check:
 - You have added a user eg. EUD1 https://takserver:8443/user-management/index.html#!/
 - You have created a certificate for this user with the same name/callsign so EUD1 needs a matching file within ./tak/certs/files called EUD1.p12
 
-## My script or tool fails with `alert 80 internal_error`?
+## WinTAK or a script is rejected with "peer not verified" or `alert 80 internal_error`?
 
 Setup creates the certificates in this order, so they are not all signed by the same CA:
 
@@ -55,22 +55,28 @@ SPVTAKServer (root)
     └── EUD1, later ./makeCert.sh client certs, enrolled certs
 ```
 
-The server trusts only the root (`truststore-root.jks`). A client signed by `SPVintermediate` must therefore send its full chain (its own cert **plus** `SPVintermediate`). ATAK, iTAK and WinTAK do this automatically from the `.p12`. Scripts and tools that send only their own cert (`curl --cert`, Python `ssl`, Node-RED, hardware gateways) are rejected with `alert 80 internal_error`.
+The server must be able to link a client cert to something in its truststore (`truststore-root.jks`). ATAK and iTAK send their cert together with `SPVintermediate`. WinTAK (Windows TLS) and tools such as `curl --cert`, Python `ssl`, Node-RED and hardware gateways send only their own cert. If the truststore holds only the root, those clients are rejected: TAK logs `Certificate error: peer not verified` and the client sees `alert 80 internal_error`.
 
-Fix it on the client side: use the `.p12` directly, or build a full-chain PEM:
+`scripts/setup.sh` therefore adds `SPVintermediate` to `truststore-root.jks`. Servers set up before that change need it once, run on the host from the repo folder (`<tak container>` is the NAME from `docker ps`):
 
 ```bash
-cat EUD1.pem SPVintermediate.pem > EUD1-chain.pem
+PASS=$(sed -n 's/.*truststoreFile="[^"]*truststore-root.jks" truststorePass="\([^"]*\)".*/\1/p' tak/CoreConfig.xml | head -n 1)
+cp tak/certs/files/truststore-root.jks tak/certs/files/truststore-root.jks.bak
+docker exec <tak container> keytool -importcert -noprompt -alias spvintermediate \
+  -file /opt/tak/certs/files/SPVintermediate.pem \
+  -keystore /opt/tak/certs/files/truststore-root.jks -storepass "$PASS"
+docker restart <tak container>
 ```
+
+Check it with `keytool -list` on the same keystore: both the root and `spvintermediate` must be listed.
 
 To check a connection by hand:
 
 ```bash
-openssl s_client -connect <server-ip>:8089 -cert client.pem -key client.key \
-  -cert_chain SPVintermediate.pem -CAfile root-ca.pem
+openssl s_client -connect <server-ip>:8089 -cert client.pem -key client.key -CAfile root-ca.pem
 ```
 
-Possible future cleanups (not done): create the intermediate right after the root in `scripts/setup.sh` so every cert is signed by it (needs a fresh setup and new certs on every device), or import `SPVintermediate` into `truststore-root.jks` so the server also accepts clients that send only their own cert.
+Possible future cleanup (not done): create the intermediate right after the root in `scripts/setup.sh` so every cert is signed by it. That needs a fresh setup and new certs on every device.
 
 ## How do I enable Certificate Enrollment?
 

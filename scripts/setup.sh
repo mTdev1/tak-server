@@ -300,6 +300,11 @@ do
 				$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/certs && MOVE_CA=true CAPASS='$ROOTCAPASS' ./makeCert.sh ca SPVintermediate"
 				if [ $? -eq 0 ];
 				then
+					# Trust the intermediate as well as the root. EUD certs are signed by SPVintermediate,
+					# and clients that send only their own cert (WinTAK, curl, scripts) are otherwise
+					# rejected with "peer not verified".
+					$DOCKER_COMPOSE exec tak bash -c "cd /opt/tak/certs/files && keytool -importcert -noprompt -alias spvintermediate -file SPVintermediate.pem -keystore truststore-root.jks -storepass '$ROOTCAPASS'" \
+						|| printf $danger "Could not add SPVintermediate to truststore-root.jks; see FAQ 'peer not verified'\n"
 					# Set permissions so user can write to certs/files
 					# The ubuntu user has uid 1000 which should map to our host user id 1000. Type 'id' to find yours :)
 					$DOCKER_COMPOSE exec tak bash -c "chown -R $UID:$GID /opt/tak/certs/"
