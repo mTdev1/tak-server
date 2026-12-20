@@ -122,6 +122,39 @@ Rebuild.
 
     docker-compose build
 
+## Clients on the VPN can't connect (TLS fails, plain HTTP works)?
+
+Use the diagnostic listener in `docker/http-test` to see which traffic gets through the VPN (e.g. FortiClient). It takes over the TAK ports with the real TAK certificates and logs every connection, and a sidecar records the packets on the host.
+
+On the TAK host (TAK is stopped while it runs):
+
+```
+./scripts/capture.sh start --stop-tak
+```
+
+On a laptop connected to the VPN, with `root-ca.pem` and `EUD1.p12` copied from `tak/certs/files/`:
+
+```
+python3 docker/http-test/probe.py --host <TAK host IP> --ca root-ca.pem \
+  --p12 EUD1.p12 --p12-pass '<USERPASS>' --json vpn.json --report vpn-report.md
+```
+
+Run it again with the VPN disconnected (or from the LAN) to get a baseline. Then, back on the host:
+
+```
+./scripts/capture.sh summary   # per-connection verdicts from the pcap
+./scripts/capture.sh stop      # then: docker compose start tak
+```
+
+Each port is probed with: TCP, raw bytes, plain HTTP, TLS 1.3 and TLS 1.2 with a self-signed cert, TLS with the TAK cert chain (TLS 1.2, as TAK uses), verified against the TAK CA, and with the client certificate. A payload sweep follows, then a path MTU check and a TLS check of a public site. Typical results:
+
+- **Plain works, TLS times out, large plain downloads also time out**: the VPN loses packets bigger than its MTU. The pcap shows the server retransmitting large segments that are never acknowledged. Ask for TCP MSS clamping on the tunnel.
+- **TLS is reset within milliseconds**: an IPS or deep-inspection policy. If the pcap's RST has a different TTL than the client's other packets, a middlebox injected it.
+- **TLS 1.3 works but TLS 1.2 fails**: in TLS 1.2 the certificate is visible on the wire and a certificate-inspection policy is rejecting the self-signed/private CA.
+- **The received certificate is issued by something other than the TAK CA (e.g. Fortinet)**: SSL deep inspection replaces certificates; mTLS to TAK cannot work through it until the TAK host is exempted.
+
+`vpn-report.md` lists the evidence and what to ask the VPN administrator for. `--real-tak` runs the TLS steps against the normal TAK server instead of the diag listener. Output is written to `./diag/`.
+
 # Known issues
 
   ## Loads of repeat java exceptions eg java.lang.RuntimeException...

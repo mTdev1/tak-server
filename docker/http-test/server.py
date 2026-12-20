@@ -93,6 +93,10 @@ def make_server(port, tls_context):
 
 
 if __name__ == "__main__":
+    if os.environ.get("MODE") == "diag":
+        import diag  # VPN/TLS diagnostics, see diag.py
+        diag.main()
+        raise SystemExit
     tls_context = None
     if TLS_PORTS & set(PORTS):
         tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)

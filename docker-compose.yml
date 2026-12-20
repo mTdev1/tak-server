@@ -46,6 +46,40 @@ services:
       - "./share:/share:ro"
     ports:
       - "9100:9100"
+  # VPN/TLS diagnostics: listens on the TAK ports with the real TAK certs and logs every
+  # connection; diag-capture records the packets. Not started by setup.sh, and TAK must be
+  # stopped while it runs. Use ./scripts/capture.sh start|stop|summary (see FAQ).
+  diag:
+    build:
+      context: ./docker/http-test
+    profiles: ["diag"]
+    environment:
+      MODE: diag
+      DIAG_PORTS: "8080,8089,8443,8444,8446,9000,9001"
+    volumes:
+      - "./tak:/tak:ro"
+      - "./diag:/captures"
+    ports:
+      - "8080:8080"
+      - "8089:8089"
+      - "8443:8443"
+      - "8444:8444"
+      - "8446:8446"
+      - "9000:9000"
+      - "9001:9001"
+  diag-capture:
+    build:
+      context: ./docker/http-test/capture
+    profiles: ["diag"]
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    environment:
+      DIAG_PORTS: "8080,8089,8443,8444,8446,9000,9001"
+      # CAPTURE_IFACE: eth0   # default: the interface of the default route
+    volumes:
+      - "./diag:/captures"
 volumes:
   db_data:
 networks:

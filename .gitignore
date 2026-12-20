@@ -10,3 +10,4 @@ manifest.xml
 share/*
 !share/.gitkeep
 __pycache__/
+diag/
